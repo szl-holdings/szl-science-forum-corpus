@@ -32,6 +32,15 @@ configs:
 <p><a href="https://huggingface.co/spaces/SZLHOLDINGS/szl-command-lab"><img src="https://raw.githubusercontent.com/szl-holdings/szl-brand/27d12e77fc0f9f1a0e5fae8b34adf2380d51d070/kit/logos/orbit-v2/suite/szl-icon-32.svg" alt="SZL Holdings" width="40" height="40" /></a></p>
 
 # Science Forum Pilot
+<!-- HOLO3D:v1 -->
+## SZL Holo-Stats 3D
+
+![SZL Holo-Stats 3D](assets/holo_stats_3d.svg)
+
+*Live hub metrics, isometric holo render, geometrically non-overlapping, 2026-11-26T23:15Z. Receipts: SZLHOLDINGS/wave-logs mesh/2026-11-26/ouroboros/holo3d-cards/*
+
+<p align="center"><img src="https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus/resolve/main/holo/banner.svg" alt="SZL Holo Banner"></p>
+
 
 Explore original summaries and metadata from two operator-authored topics used to formulate review hypotheses.
 

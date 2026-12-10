@@ -57,9 +57,20 @@ class AlignmentAuditTests(unittest.TestCase):
         self.assertEqual(receipt["source_git_sha"], SOURCE_SHA)
         self.assertTrue(receipt["head_stable"])
         self.assertEqual(receipt["files_sha256"], receipt["observed_files_sha256"])
-        self.assertEqual(len(self.provider.calls), 12)
+        self.assertEqual(len(self.provider.calls), 19)
+        self.assertEqual(receipt["coverage"], "SIXTEEN_REVIEWED_PUBLIC_FILES")
         self.assertFalse(receipt["provider_writes"])
         self.assertFalse(receipt["model_training_authorized"])
+
+    def test_card_sidecar_mutations_and_unreviewed_siblings_are_drift(self):
+        self.provider.files["holo/holo-manifest-v1-1.json.sig"] += b"changed"
+        self.provider.info["siblings"].append({"rfilename": "holo/unreviewed.svg"})
+        receipt = self.audit()
+        self.assertEqual(receipt["state"], "DRIFT")
+        self.assertEqual(receipt["mismatched_files"], ["holo/holo-manifest-v1-1.json.sig"])
+        self.assertEqual(receipt["unexpected_file_count"], 1)
+        self.assertNotIn("unreviewed.svg", json.dumps(receipt))
+        self.assertFalse(any("unreviewed.svg" in url for url in self.provider.calls))
 
     def test_changed_bytes_are_drift_and_raw_content_never_enters_receipt(self):
         self.provider.files["README.md"] = SECRET.encode()

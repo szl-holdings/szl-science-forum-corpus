@@ -27,10 +27,22 @@ from szl_forum_corpus.release_validation import (
 REPO_ID = "SZLHOLDINGS/szl-science-forum-corpus"
 SOURCE_INPUT = ROOT / "examples" / "operator_topics.jsonl"
 HEX_40 = re.compile(r"^[0-9a-f]{40}$")
+# Presentation only. See docs/CORPUS_AUTOMATION.md for the pinned origin.
+# The SSH signature binds a path list, so verify the seven files independently.
+HOLO_SHA256 = {
+    "assets/holo_stats_3d.svg": "06535a25a4f3404ca8e9ef11b5148b90983f41627bd20098eed0b408d0052cd3",
+    "holo/banner.svg": "88d3dd61cf5db7d7f2afe824771261aa2b93c676bc85d6dba4de752c33da1a59",
+    "holo/chain.svg": "d368b8dfe4f7e86f14e9d3d766de995ebe08c0ed7724d597ab3fe7c70563768b",
+    "holo/holo-manifest-v1-1.json": "62fc1f7736a87bae15a97eaa33f77863937ec9702cdf54290a797dd967c02d20",
+    "holo/holo-manifest-v1-1.json.sig": "f4612275c01853e8e12adb1dd64baa40724061e2a1c2f44f0873675a05ef6ce8",
+    "holo/metrics.svg": "945aab5c5b53560301477b4027969fb5223b12aff1b2a30d9becadce932e0a7e",
+    "holo/receipt-chain-3d-v1-1.svg": "7f260b6a305df371c18dd393f4f795af07a6ef5c5e6f1dfffb9254f28045e366",
+}
 PUBLIC_FILE_NAMES = frozenset({
     "README.md", "graph.json", "hypotheses.json", "manifest.json", "needs.json",
     "second_brain.candidates.jsonl", "sources.public.jsonl",
     "assets/szl-card/mesh-receipts.svg", "assets/szl-card/org-context.svg",
+    *HOLO_SHA256,
 })
 GENERATED_FILE_NAMES = frozenset({
     "graph.json", "hypotheses.json", "needs.json",
@@ -52,6 +64,9 @@ def _validate_public_files(files: dict[str, bytes]) -> None:
     """Validate the provider payload independently from deterministic generation."""
     if set(files) != PUBLIC_FILE_NAMES or any(not isinstance(data, bytes) for data in files.values()):
         raise ValueError("unexpected dataset file inventory")
+    for name, digest in HOLO_SHA256.items():
+        if hashlib.sha256(files[name]).hexdigest() != digest:
+            raise ValueError(f"reviewed card digest mismatch: {name}")
     manifest = parse_strict_json_bytes(files["manifest.json"], "manifest")
     if not isinstance(manifest, dict):
         raise ValueError("manifest must be an object")
@@ -179,6 +194,9 @@ def publish(files: dict[str, bytes], expected_sha: str) -> dict:
         if name not in existing
         or _provider_file_bytes(name, before.sha, token, "inspect_file") != files[name]
     ]
+    # Preserve out-of-band card assets. A new render needs a fresh source review.
+    if HOLO_SHA256.keys() & set(changed):
+        raise ValueError("provider card assets differ from reviewed snapshot")
     if _current_main_sha() != expected_sha:
         raise ValueError("publication source changed before provider commit")
     if changed:

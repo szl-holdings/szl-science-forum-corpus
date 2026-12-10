@@ -12,20 +12,41 @@ workflows. Lambda remains Conjecture 1 (OPEN).
 2. After the owner merges changes to `main`, the existing publisher runs
    automatically for the listed source/data paths. Manual dispatch remains
    available with an explicit expected main SHA.
-3. The publisher binds all nine reviewed files to immutable Git blobs, checks
+3. The publisher binds all sixteen reviewed files to immutable Git blobs, checks
    that its source is still remote `main`, and preserves the explicit write gate,
    reviewed-record checks, training prohibition, public-visibility check and
    single-writer concurrency group. It uses the provider parent commit to detect
    competing writes and reads back every published byte at the returned revision.
 4. Completion of a main-branch publisher run triggers the independent alignment
    workflow. It reads the provider anonymously, pins one exact revision, verifies
-   the expected file inventory and all nine byte hashes, then rechecks the head.
+   the expected file inventory and all sixteen byte hashes, then rechecks the head.
 
 The automation does not merge PRs, change dataset visibility, delete extra Hub
 files, restart Spaces, train a model or admit records to Second Brain's retrieval
 corpus. Those actions have separate source and promotion boundaries. Main-branch
 changes that do not affect the publisher's path filters do not create a new Hub
 commit.
+
+## Source of the 2026-11-26 card
+
+The [public Hub snapshot](https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus/tree/2e1744086ff38b6dda00092b79ce65786a5b71b0)
+added a nine-line presentation block and seven files. Removing the block yields
+the exact card from [GitHub source](https://github.com/szl-holdings/szl-science-forum-corpus/tree/6f5fcc1ab6b83b6fd755638d7a7cc646ddf297e8/dataset).
+All nine original source files matched the preceding Hub revision
+`e62f0b27848cada1fde74cf2403a08c398ee6580` byte for byte. The eight other
+files also match the decorated revision. The metrics are a historical snapshot.
+The linked wave logs were unavailable publicly. No topic, training permission or
+release-contract field changes with the presentation.
+
+OpenSSH verified the exact manifest in the `file` namespace against the
+[publicly documented card key fingerprint](https://github.com/szl-holdings/szl-org-health/blob/41690f09b5399d2c743fd39d501e9564073b2aeb/docs/model-signing/PLAN.md)
+`SHA256:bsO6I7d2U8Gsfh1yAo6e5xzUeOv0iAVtPkbnzfVlQyU`. The signature covers
+the render manifest and its prior inventory. It provides no digest of the data,
+images or observed metrics. The publisher pins all seven file hashes separately
+and refuses to overwrite or recreate missing or changed sidecars. A new render
+requires comparing its exact revision with the previous projection, reviewing
+the card and sidecars, and updating the source and digest pins together. The
+independent audit still rejects every unlisted file except `.gitattributes`.
 
 ## Publisher credential and recovery
 
