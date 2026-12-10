@@ -1,0 +1,23 @@
+{
+ "artifacts": [
+  ".gitattributes",
+  "README.md",
+  "assets",
+  "assets/szl-card",
+  "assets/szl-card/mesh-receipts.svg",
+  "assets/szl-card/org-context.svg",
+  "graph.json",
+  "hypotheses.json",
+  "manifest.json",
+  "needs.json",
+  "second_brain.candidates.jsonl",
+  "sources.public.jsonl"
+ ],
+ "generated_utc": "2026-11-26T23:15:08Z",
+ "head": "e62f0b27848cada1fde74cf2403a08c398ee6580",
+ "kind": "dataset",
+ "renderer": "device stdlib fibonacci-axon v11",
+ "repo": "SZLHOLDINGS/szl-science-forum-corpus",
+ "schema": "szl-holo-card/v1.1-ds-sp",
+ "sig_namespace": "file"
+}

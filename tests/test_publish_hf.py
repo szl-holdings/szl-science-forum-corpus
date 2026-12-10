@@ -7,7 +7,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from scripts.publish_hf import _provider_call, _validate_public_files, public_files, publish
+from scripts.audit_hf import FILES
+from scripts.publish_hf import HOLO_SHA256, _provider_call, _validate_public_files, public_files, publish
 
 
 SOURCE_SHA = "a" * 40
@@ -70,6 +71,7 @@ def fake_hub(api: FakeDatasetApi, directory: str) -> ModuleType:
             raise AssertionError("publisher downloaded from a mutable or unexpected revision")
         api.downloads.append((filename, revision))
         path = Path(directory) / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(api.files[filename])
         return str(path)
 
@@ -92,13 +94,56 @@ class ProviderGateTests(unittest.TestCase):
 
     def test_offline_preflight_has_only_reviewed_metadata(self):
         files = public_files()
-        self.assertEqual(len(files), 9)
+        self.assertEqual(len(files), 16)
+        self.assertEqual(set(files), FILES)
         self.assertIn("README.md", files)
         self.assertNotIn(b"Following my earlier", files["sources.public.jsonl"])
         manifest = json.loads(files["manifest.json"])
         self.assertFalse(manifest["model_training_authorized"])
         self.assertEqual(manifest["source_records_withheld"], 0)
         _validate_public_files(files)
+
+    def test_card_only_added_the_reviewed_holo_section(self):
+        files = public_files()
+        card = files["README.md"]
+        self.assertEqual(hashlib.sha256(card).hexdigest(),
+                         "f709d05535db4d43eb84c9c089498eaf0a523898c0ec19a56a78db46dcf50dda")
+        lines = card.splitlines(keepends=True)
+        self.assertEqual(lines[34].strip(), b"<!-- HOLO3D:v1 -->")
+        original = b"".join(lines[:34] + lines[43:])
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         "d3cf8b6b2c4cee9d75e344bdc7b57404ceae5a7b69dbb4357b4f0f44dcf80247")
+        manifest = json.loads(files["holo/holo-manifest-v1-1.json"])
+        self.assertEqual(manifest["repo"], "SZLHOLDINGS/szl-science-forum-corpus")
+        self.assertEqual(manifest["kind"], "dataset")
+        self.assertEqual(manifest["head"], "e62f0b27848cada1fde74cf2403a08c398ee6580")
+        self.assertEqual(set(manifest["artifacts"]), (FILES - HOLO_SHA256.keys()) |
+                         {".gitattributes", "assets", "assets/szl-card"})
+
+    def test_every_adopted_asset_is_digest_bound(self):
+        files = public_files()
+        self.assertEqual(len(HOLO_SHA256), 7)
+        for name in HOLO_SHA256:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "card digest mismatch"):
+                _validate_public_files({**files, name: files[name] + b"x"})
+
+    def test_adoption_never_writes_or_recreates_card_assets(self):
+        files = public_files()
+        api = FakeDatasetApi(files)
+        result = self._publish_with_fake(api, files)
+        self.assertEqual(result["state"], "UNCHANGED_AND_READ_BACK")
+        self.assertEqual(api.commits, [])
+        self.assertEqual(len(api.downloads), 2 * len(files))
+        for missing in (True, False):
+            with self.subTest(missing=missing):
+                api = FakeDatasetApi({**files, "README.md": b"old"})
+                if missing:
+                    del api.files["holo/banner.svg"]
+                else:
+                    api.files["holo/banner.svg"] += b"new render"
+                with self.assertRaisesRegex(ValueError, "provider card assets differ"):
+                    self._publish_with_fake(api, files)
+                self.assertEqual(api.commits, [])
 
     def test_release_contract_mutations_fail_closed(self):
         files = public_files()
