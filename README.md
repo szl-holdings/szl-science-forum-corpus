@@ -21,6 +21,20 @@ The Python standard-library build accepts reviewed source metadata in JSONL and 
 
 The tooling needs Python 3.11 or newer and only the standard library; CI runs the suite on Ubuntu and Windows with Python 3.11 to 3.14. The commands below run from a checkout without installing anything. To install the package and its `python -m szl_forum_corpus` CLI into an environment, use `python -m pip install -e ".[test]"`; the `test` extra is empty because the suite is standard-library `unittest`.
 
+## Scope and data boundary
+
+This repository is a source-linked research index and reproducible analysis kit for science-workflow needs. The reviewed GitHub projection contains two topics authored by the SZL operator: #426 and an original summary of #396 supplied by the operator in this conversation. The forum page for #396 was not independently accessible. Clinical use, PHI, and patient-data status are UNKNOWN; the excerpt makes no non-clinical claim.
+
+The forum redirects anonymous readers to sign-in, and direct JSON topic/category requests returned HTTP 403 on 2026-10-02. There is no documented bulk export or reuse grant. Bypassing these controls, collecting private messages, and publishing third-party post bodies are prohibited. An approved site export and explicit use rights are prerequisites for expanding the source index or using post text for retrieval, benchmarks, or training. Unapproved or member-only records are counted as withheld and are never copied into public outputs. Real exports and their receipts stay in restricted storage outside Git and Hub upload directories.
+
+## What this is NOT
+
+- It is not a scrape of the Claude Science forum, a representative sample, or permission to redistribute other members' posts.
+- It does not establish forum-wide coverage or reuse rights; the offline export audit checks only the declared set.
+- It does not establish a temporal split: the split remains `UNKNOWN` until an admitted `szl-research-splits-v1` manifest establishes family separation and time ordering.
+- Its reference-only fingerprint does not authorize training and cannot detect paraphrases.
+- The pilot post revision remains unestablished.
+
 ```powershell
 python -m unittest discover -s tests -v
 python -m szl_forum_corpus validate examples/operator_topics.jsonl
