@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # Pinned kernel copies must keep their exact upstream bytes on every checkout.
 szl_forum_corpus/kernels/*.py -text
+# The reviewed Hub card uses mixed LF/CRLF bytes; conversion would break exact-byte parity.
+dataset/README.md -text

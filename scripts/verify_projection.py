@@ -19,7 +19,9 @@ def main() -> int:
     expected = build(
         read_records(INPUT), _load_opportunities(ROOT / "opportunities.json"), manifest["as_of"]
     )
-    actual_names = {path.name for path in DATASET.iterdir() if path.is_file() and path.name != "README.md"}
+    # README.md and croissant.json are reviewed public files, not deterministic build outputs.
+    presentation = {"README.md", "croissant.json"}
+    actual_names = {path.name for path in DATASET.iterdir() if path.is_file() and path.name not in presentation}
     if actual_names != set(expected):
         print("dataset file set differs from deterministic build", file=sys.stderr)
         return 2

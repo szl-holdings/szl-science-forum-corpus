@@ -38,9 +38,15 @@ HOLO_SHA256 = {
     "holo/metrics.svg": "945aab5c5b53560301477b4027969fb5223b12aff1b2a30d9becadce932e0a7e",
     "holo/receipt-chain-3d-v1-1.svg": "7f260b6a305df371c18dd393f4f795af07a6ef5c5e6f1dfffb9254f28045e366",
 }
+# Presentation and Hub metadata bound to the 2026-12-24 public snapshot.
+CARD_SHA256 = {
+    "README.md": "7325e731628ca9eb3a6241a3c3721ebcea021b23567b5ce54a8c5473782401ef",
+    "assets/szl-card/org-context.svg": "e6b57ebb6da9a3f30d5868e6dd93b43145f89a220ebeb1e7b11b06f054258154",
+    "croissant.json": "ea68ad32a7ebf37d0a4f67e12d9d42789bad63a7ed2c92449c1a1da9ea0ef92c",
+}
 PUBLIC_FILE_NAMES = frozenset({
     "README.md", "graph.json", "hypotheses.json", "manifest.json", "needs.json",
-    "second_brain.candidates.jsonl", "sources.public.jsonl",
+    "second_brain.candidates.jsonl", "sources.public.jsonl", "croissant.json",
     "assets/szl-card/mesh-receipts.svg", "assets/szl-card/org-context.svg",
     *HOLO_SHA256,
 })
@@ -64,7 +70,7 @@ def _validate_public_files(files: dict[str, bytes]) -> None:
     """Validate the provider payload independently from deterministic generation."""
     if set(files) != PUBLIC_FILE_NAMES or any(not isinstance(data, bytes) for data in files.values()):
         raise ValueError("unexpected dataset file inventory")
-    for name, digest in HOLO_SHA256.items():
+    for name, digest in {**HOLO_SHA256, **CARD_SHA256}.items():
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError(f"reviewed card digest mismatch: {name}")
     manifest = parse_strict_json_bytes(files["manifest.json"], "manifest")
