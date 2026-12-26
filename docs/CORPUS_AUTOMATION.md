@@ -12,14 +12,14 @@ workflows. Lambda remains Conjecture 1 (OPEN).
 2. After the owner merges changes to `main`, the existing publisher runs
    automatically for the listed source/data paths. Manual dispatch remains
    available with an explicit expected main SHA.
-3. The publisher binds all sixteen reviewed files to immutable Git blobs, checks
+3. The publisher binds all seventeen reviewed files to immutable Git blobs, checks
    that its source is still remote `main`, and preserves the explicit write gate,
    reviewed-record checks, training prohibition, public-visibility check and
    single-writer concurrency group. It uses the provider parent commit to detect
    competing writes and reads back every published byte at the returned revision.
 4. Completion of a main-branch publisher run triggers the independent alignment
    workflow. It reads the provider anonymously, pins one exact revision, verifies
-   the expected file inventory and all sixteen byte hashes, then rechecks the head.
+   the expected file inventory and all seventeen byte hashes, then rechecks the head.
 
 The automation does not merge PRs, change dataset visibility, delete extra Hub
 files, restart Spaces, train a model or admit records to Second Brain's retrieval
@@ -47,6 +47,21 @@ and refuses to overwrite or recreate missing or changed sidecars. A new render
 requires comparing its exact revision with the previous projection, reviewing
 the card and sidecars, and updating the source and digest pins together. The
 independent audit still rejects every unlisted file except `.gitattributes`.
+
+## Source of the 2026-12-24 card
+
+The [public Hub snapshot](https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus/tree/a4e8bde695e2aa607447c00c75b37a2cf3cb71cd)
+changed `README.md` and `assets/szl-card/org-context.svg` and added
+`croissant.json`. The six generated projection files and the seven signed holo
+sidecars still match the 2026-11-26 source bind. This source bind copies those
+exact public bytes, including the card's mixed LF/CRLF line endings, and pins
+their SHA-256 digests. `dataset/README.md` is marked `-text` so checkout cannot
+rewrite the reviewed card. The holo signature still covers the earlier path
+list and does not digest `croissant.json`; that file is bound by the publisher
+and alignment inventory instead. The updated org-context chart is a dated
+estate snapshot. Linked wave logs were not independently revalidated here.
+No topic, training permission or release-contract field changes with this bind.
+The independent audit still rejects every unlisted file except `.gitattributes`.
 
 ## Publisher credential and recovery
 

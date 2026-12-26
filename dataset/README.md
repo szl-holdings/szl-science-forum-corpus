@@ -1,4 +1,9 @@
 ---
+tags:
+  - szl-kind:corpus
+---
+
+---
 license: apache-2.0
 language:
   - en
@@ -89,7 +94,6 @@ A receipt-bearing dataset of the [SZL Holdings](https://huggingface.co/SZLHOLDIN
 - **Repo:** [SZLHOLDINGS/szl-science-forum-corpus](https://huggingface.co/SZLHOLDINGS/szl-science-forum-corpus)
 - **Canonical source:** https://github.com/szl-holdings (org)
 
-<p><img src="assets/szl-card/mesh-receipts.svg" alt="Receipt families" width="720" /></p>
 
 <!-- szl:showcase-card v1 generated 2026-11-20T05:39:50Z by szl-holdings/estate-cards weaver v0.1.0 -->
 
@@ -101,7 +105,13 @@ A receipt-bearing dataset of the [SZL Holdings](https://huggingface.co/SZLHOLDIN
 Estate dataset showcase stamp 2026-11-25 (measured; no fabrication).
 - Dataset revision at stamp: f96f9ff4ad86
 - Receipt artifacts in this dataset:
-  - [assets/szl-card/mesh-receipts.svg](https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus/blob/f96f9ff4ad86a58df4e4a72e1125cabc67ed8b75/assets/szl-card/mesh-receipts.svg)
 - Estate receipts ledger: [wave-logs](https://huggingface.co/datasets/SZLHOLDINGS/wave-logs)
 - Source: [szl-holdings](https://github.com/szl-holdings)
 <!-- SZL-DATASET-RECEIPTS-SHOWCASE-20261125 -->
+
+---
+Governance: SZLHOLDINGS estate asset, provenance-governed (measured truth doctrine).
+
+## Personal data statement
+- This card does not certify the absence of personal data in the files; treat contents as unvetted for PII.
+- Personal contact details are redacted from this card. If you find personal data in this dataset, report it to the owner (GitHub @stephenlutar2-hash) and it will be removed.
