@@ -158,20 +158,24 @@ def _read_back(api, revision: str, files: dict[str, bytes], token: str) -> None:
             raise ValueError(f"provider byte mismatch: {name}")
 
 
-def publish(files: dict[str, bytes], expected_sha: str) -> dict:
+def publish(files: dict[str, bytes], expected_sha: str, expected_hf_sha: str) -> dict:
     if not HEX_40.fullmatch(expected_sha) or expected_sha != _local_git_sha():
         raise ValueError("expected Git commit differs from checked-out source")
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("provider publication requires GitHub main")
     if os.environ.get("GITHUB_SHA") != expected_sha:
         raise ValueError("GitHub Actions source SHA mismatch")
+    if os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or os.environ.get("GITHUB_ACTIONS") != "true":
+        raise ValueError("publication requires manual GitHub Actions dispatch")
+    if not HEX_40.fullmatch(expected_hf_sha) or expected_hf_sha == "0" * 40:
+        raise ValueError("expected Hub parent must be an exact commit SHA")
     if os.environ.get("SZL_HF_PUBLISH_APPROVED") != "1":
         raise ValueError("explicit publication gate is absent")
-    token = os.environ.get("HF_TOKEN")
+    token = os.environ.get("HF_CORPUS_PUBLISH_TOKEN")
     if not token:
-        raise ValueError("HF_TOKEN is unavailable")
+        raise ValueError("HF_CORPUS_PUBLISH_TOKEN is unavailable")
     if token != token.strip():
-        raise ValueError("HF_TOKEN has surrounding whitespace")
+        raise ValueError("HF_CORPUS_PUBLISH_TOKEN has surrounding whitespace")
     if files != source_files(expected_sha):
         raise ValueError("publication bytes differ from exact reviewed Git source")
     if _current_main_sha() != expected_sha:
@@ -191,6 +195,8 @@ def publish(files: dict[str, bytes], expected_sha: str) -> dict:
         raise ValueError("existing dataset is private; visibility change requires separate review")
     if not isinstance(before.sha, str) or not HEX_40.fullmatch(before.sha):
         raise ValueError("provider did not return an exact existing commit SHA")
+    if before.sha != expected_hf_sha:
+        raise ValueError("reviewed Hub parent changed before publication")
     existing = {entry.rfilename for entry in before.siblings}
     if existing - (set(files) | {".gitattributes"}):
         raise ValueError("existing dataset contains unreviewed extra files")
@@ -214,7 +220,7 @@ def publish(files: dict[str, bytes], expected_sha: str) -> dict:
         ]
         commit = _provider_call("create_commit", api.create_commit,
             repo_id=REPO_ID, repo_type="dataset", operations=operations,
-            commit_message=f"Mirror signed GitHub source {expected_sha}",
+            commit_message=f"Mirror exact GitHub source {expected_sha}",
             parent_commit=before.sha,
         )
         revision = commit.oid
@@ -225,6 +231,12 @@ def publish(files: dict[str, bytes], expected_sha: str) -> dict:
         revision = before.sha
         state = "UNCHANGED_AND_READ_BACK"
     _read_back(api, revision, files, token)
+    after = _provider_call("inspect_after", api.dataset_info, REPO_ID)
+    actual = {entry.rfilename for entry in after.siblings}
+    if after.sha != revision or after.private or actual - (set(files) | {".gitattributes"}) or set(files) - actual:
+        raise ValueError("provider head or visibility changed after pinned readback; reconcile before retry")
+    if _current_main_sha() != expected_sha:
+        raise ValueError("source advanced after pinned readback; reconcile before retry")
     return {
         "state": state,
         "source_git_sha": expected_sha,
@@ -239,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--expected-sha", default="")
+    parser.add_argument("--expected-hf-sha", default="")
     args = parser.parse_args(argv)
     try:
         files = public_files()
@@ -250,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
                 "files_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())},
             }, sort_keys=True))
             return 0
-        print(json.dumps(publish(files, args.expected_sha), sort_keys=True))
+        print(json.dumps(publish(files, args.expected_sha, args.expected_hf_sha), sort_keys=True))
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)

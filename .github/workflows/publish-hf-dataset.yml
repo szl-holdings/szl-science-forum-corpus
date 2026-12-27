@@ -24,6 +24,10 @@ on:
         description: Exact 40-character protected main commit to publish
         required: true
         type: string
+      expected_hf_sha:
+        description: Exact reviewed public Hub parent revision
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -47,7 +51,8 @@ jobs:
       - run: python -B -m unittest discover -s tests -v
 
   publish:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: hf-corpus-production
     needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -62,7 +67,8 @@ jobs:
         run: python -m pip install --disable-pip-version-check huggingface_hub==1.33.0
       - name: Publish exact main and read back every byte
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          SZL_HF_PUBLISH_APPROVED: "1"
-          EXPECTED_GIT_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.expected_git_sha || github.sha }}
-        run: python -B -m scripts.publish_hf --publish --expected-sha "$EXPECTED_GIT_SHA"
+          HF_CORPUS_PUBLISH_TOKEN: ${{ secrets.HF_CORPUS_PUBLISH_TOKEN }}
+          SZL_HF_PUBLISH_APPROVED: ${{ vars.SZL_HF_PUBLISH_APPROVED }}
+          EXPECTED_GIT_SHA: ${{ inputs.expected_git_sha }}
+          EXPECTED_HF_SHA: ${{ inputs.expected_hf_sha }}
+        run: python -B -m scripts.publish_hf --publish --expected-sha "$EXPECTED_GIT_SHA" --expected-hf-sha "$EXPECTED_HF_SHA"

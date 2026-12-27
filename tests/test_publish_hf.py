@@ -192,20 +192,21 @@ class ProviderGateTests(unittest.TestCase):
     def test_publish_rejects_wrong_commit_before_provider_import(self):
         with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA):
             with self.assertRaisesRegex(ValueError, "expected Git commit"):
-                publish({}, "0" * 40)
+                publish({}, "0" * 40, BEFORE_SHA)
 
     def test_publish_rejects_nonmain_and_missing_explicit_gate(self):
         with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA), patch.dict("os.environ", {"GITHUB_REF": "refs/heads/feature"}):
             with self.assertRaisesRegex(ValueError, "GitHub main"):
-                publish({}, SOURCE_SHA)
-        with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA), patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_SHA": SOURCE_SHA, "SZL_HF_PUBLISH_APPROVED": ""}):
+                publish({}, SOURCE_SHA, BEFORE_SHA)
+        with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA), patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_SHA": SOURCE_SHA, "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_ACTIONS": "true", "SZL_HF_PUBLISH_APPROVED": ""}):
             with self.assertRaisesRegex(ValueError, "explicit publication gate"):
-                publish({}, SOURCE_SHA)
+                publish({}, SOURCE_SHA, BEFORE_SHA)
 
     def _publish_with_fake(
         self, api: FakeDatasetApi, files: dict[str, bytes], *,
         admitted_files: dict[str, bytes] | None = None,
         main_shas: list[str] | None = None,
+        expected_hf_sha: str = BEFORE_SHA,
     ) -> dict:
         with tempfile.TemporaryDirectory() as directory:
             module = fake_hub(api, directory)
@@ -213,13 +214,59 @@ class ProviderGateTests(unittest.TestCase):
                 "GITHUB_REF": "refs/heads/main",
                 "GITHUB_SHA": SOURCE_SHA,
                 "SZL_HF_PUBLISH_APPROVED": "1",
-                "HF_TOKEN": "test-token",
+                "HF_CORPUS_PUBLISH_TOKEN": "test-token",
+                "GITHUB_EVENT_NAME": "workflow_dispatch",
+                "GITHUB_ACTIONS": "true",
             }
             with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA), \
                  patch("scripts.publish_hf.source_files", return_value=files if admitted_files is None else admitted_files), \
-                 patch("scripts.publish_hf._current_main_sha", side_effect=main_shas or [SOURCE_SHA, SOURCE_SHA]), \
+                 patch("scripts.publish_hf._current_main_sha", side_effect=main_shas or [SOURCE_SHA, SOURCE_SHA, SOURCE_SHA]), \
                  patch.dict("os.environ", environment), patch.dict(sys.modules, {"huggingface_hub": module}):
-                return publish(files, SOURCE_SHA)
+                return publish(files, SOURCE_SHA, expected_hf_sha)
+
+    def test_nonmanual_and_invalid_hub_parent_are_rejected_before_provider_access(self):
+        base = {"GITHUB_REF": "refs/heads/main", "GITHUB_SHA": SOURCE_SHA,
+                "GITHUB_ACTIONS": "true", "SZL_HF_PUBLISH_APPROVED": "1"}
+        with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA):
+            for event in ("push", "pull_request", ""):
+                with self.subTest(event=event), patch.dict("os.environ", {**base, "GITHUB_EVENT_NAME": event}, clear=True):
+                    with self.assertRaisesRegex(ValueError, "manual GitHub Actions"):
+                        publish({}, SOURCE_SHA, BEFORE_SHA)
+            with patch.dict("os.environ", {**base, "GITHUB_EVENT_NAME": "workflow_dispatch"}, clear=True):
+                with self.assertRaisesRegex(ValueError, "exact commit SHA"):
+                    publish({}, SOURCE_SHA, "main")
+
+    def test_legacy_secret_cannot_authorize_publication(self):
+        env = {"GITHUB_REF": "refs/heads/main", "GITHUB_SHA": SOURCE_SHA,
+               "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
+               "SZL_HF_PUBLISH_APPROVED": "1", "HF_TOKEN": "legacy-test-token"}
+        with patch("scripts.publish_hf._local_git_sha", return_value=SOURCE_SHA), patch.dict("os.environ", env, clear=True):
+            with self.assertRaisesRegex(ValueError, "HF_CORPUS_PUBLISH_TOKEN is unavailable"):
+                publish({}, SOURCE_SHA, BEFORE_SHA)
+
+    def test_provider_head_advance_after_pinned_noop_readback_is_not_success(self):
+        class RacingApi(FakeDatasetApi):
+            def dataset_info(self, repo_id, *, revision=None):
+                if revision is None and self.downloads:
+                    self.sha = AFTER_SHA
+                return super().dataset_info(repo_id, revision=revision)
+        api = RacingApi({"README.md": b"same"})
+        with self.assertRaisesRegex(ValueError, "provider head or visibility changed"):
+            self._publish_with_fake(api, {"README.md": b"same"})
+        self.assertEqual(api.commits, [])
+
+    def test_source_advance_after_pinned_readback_is_not_success(self):
+        api = FakeDatasetApi({"README.md": b"same"})
+        with self.assertRaisesRegex(ValueError, "source advanced after pinned readback"):
+            self._publish_with_fake(api, {"README.md": b"same"}, main_shas=[SOURCE_SHA, SOURCE_SHA, AFTER_SHA])
+        self.assertEqual(api.commits, [])
+
+    def test_reviewed_hub_parent_drift_blocks_download_and_commit(self):
+        api = FakeDatasetApi({"README.md": b"old"})
+        with self.assertRaisesRegex(ValueError, "reviewed Hub parent changed"):
+            self._publish_with_fake(api, {"README.md": b"new"}, expected_hf_sha="f" * 40)
+        self.assertEqual(api.downloads, [])
+        self.assertEqual(api.commits, [])
 
     def test_unbound_source_bytes_are_rejected_before_provider_access(self):
         api = FakeDatasetApi({"README.md": b"old"})
@@ -277,6 +324,7 @@ class ProviderGateTests(unittest.TestCase):
         self.assertEqual(result["hf_revision"], AFTER_SHA)
         self.assertEqual(len(api.commits), 1)
         self.assertEqual(api.commits[0]["parent"], BEFORE_SHA)
+        self.assertEqual(api.commits[0]["message"], f"Mirror exact GitHub source {SOURCE_SHA}")
         self.assertEqual(api.commits[0]["files"], {
             "manifest.json": files["manifest.json"], "needs.json": files["needs.json"]
         })
