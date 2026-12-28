@@ -9,17 +9,20 @@ workflows. Lambda remains Conjecture 1 (OPEN).
 
 1. A source PR updates approved annotations, opportunities or the dataset card.
    CI reruns offline tests and regenerates all six projection files exactly.
-2. After the owner merges changes to `main`, the existing publisher runs
-   automatically for the listed source/data paths. Manual dispatch remains
-   available with an explicit expected main SHA.
-3. The publisher binds all sixteen reviewed files to immutable Git blobs, checks
+2. A merge to `main` runs preflight only. Manual publication requires the
+   exact expected main SHA and reviewed Hub parent SHA. Before dispatch, configure and independently verify
+   the hf-corpus-production environment with required reviewers, protected-main
+   deployment policy, environment-scoped HF_CORPUS_PUBLISH_TOKEN and explicit approval variable.
+   Do not dispatch until these controls are verified. Exact commit identity does
+   not imply a verified cryptographic signature.
+3. The publisher binds all seventeen reviewed files to immutable Git blobs, checks
    that its source is still remote `main`, and preserves the explicit write gate,
    reviewed-record checks, training prohibition, public-visibility check and
    single-writer concurrency group. It uses the provider parent commit to detect
    competing writes and reads back every published byte at the returned revision.
 4. Completion of a main-branch publisher run triggers the independent alignment
    workflow. It reads the provider anonymously, pins one exact revision, verifies
-   the expected file inventory and all sixteen byte hashes, then rechecks the head.
+   the expected file inventory and all seventeen byte hashes, then rechecks the head.
 
 The automation does not merge PRs, change dataset visibility, delete extra Hub
 files, restart Spaces, train a model or admit records to Second Brain's retrieval
@@ -48,12 +51,27 @@ requires comparing its exact revision with the previous projection, reviewing
 the card and sidecars, and updating the source and digest pins together. The
 independent audit still rejects every unlisted file except `.gitattributes`.
 
+## Source of the 2026-12-24 card
+
+The [public Hub snapshot](https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus/tree/a4e8bde695e2aa607447c00c75b37a2cf3cb71cd)
+changed `README.md` and `assets/szl-card/org-context.svg` and added
+`croissant.json`. The six generated projection files and the seven signed holo
+sidecars still match the 2026-11-26 source bind. This source bind copies those
+exact public bytes, including the card's mixed LF/CRLF line endings, and pins
+their SHA-256 digests. `dataset/README.md` is marked `-text` so checkout cannot
+rewrite the reviewed card. The holo signature still covers the earlier path
+list and does not digest `croissant.json`; that file is bound by the publisher
+and alignment inventory instead. The updated org-context chart is a dated
+estate snapshot. Linked wave logs were not independently revalidated here.
+No topic, training permission or release-contract field changes with this bind.
+The independent audit still rejects every unlisted file except `.gitattributes`.
+
 ## Publisher credential and recovery
 
-Only the main-branch `publish` job receives the `HF_TOKEN` Actions secret, which
+Only the main-branch `publish` job receives the `HF_CORPUS_PUBLISH_TOKEN` Actions secret, which
 needs write access to `SZLHOLDINGS/szl-science-forum-corpus`. PR preflights and
 the alignment workflow never receive it. If the secret is absent, the job stops
-after the offline preflight with `HF_TOKEN is unavailable`, before importing the
+after the offline preflight with `HF_CORPUS_PUBLISH_TOKEN is unavailable`, before importing the
 provider client or making any provider call, so the Hub keeps its previous
 revision. The alignment audit can still report `ALIGNED` while no reviewed byte
 has changed; a red publisher run then means future publication is blocked, not
@@ -61,7 +79,7 @@ that the mirror has drifted.
 
 Restoring the secret is an owner action in the repository settings. Afterwards,
 dispatch the publisher for the exact current `main` commit, for example
-`gh workflow run publish-hf-dataset.yml --ref main -f expected_git_sha=<current main SHA>`.
+`gh workflow run publish-hf-dataset.yml --ref main -f expected_git_sha=<current main SHA> -f expected_hf_sha=<reviewed Hub parent SHA>`.
 This performs a provider write when the projection differs and a read-back in every
 case. Dependabot updates to `.github/workflows/publish-hf-dataset.yml` match the
 publisher's path filter, so they also run the publisher; with an unchanged

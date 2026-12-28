@@ -19,6 +19,7 @@ MAX_METADATA_BYTES = 256 * 1024
 MAX_FILE_BYTES = 1024 * 1024
 FILES = frozenset({"README.md", "manifest.json", "sources.public.jsonl", "needs.json",
                    "hypotheses.json", "graph.json", "second_brain.candidates.jsonl",
+                   "croissant.json",
                    "assets/szl-card/mesh-receipts.svg", "assets/szl-card/org-context.svg",
                    "assets/holo_stats_3d.svg", "holo/banner.svg", "holo/chain.svg",
                    "holo/holo-manifest-v1-1.json", "holo/holo-manifest-v1-1.json.sig",
@@ -91,7 +92,7 @@ def audit_alignment(files: dict[str, bytes], source_sha: str, fetch: Fetch = fet
         "hf_revision": None, "head_stable": False,
         "files_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())},
         "observed_files_sha256": {}, "missing_files": [], "unexpected_file_count": 0,
-        "mismatched_files": [], "coverage": "SIXTEEN_REVIEWED_PUBLIC_FILES",
+        "mismatched_files": [], "coverage": "SEVENTEEN_REVIEWED_PUBLIC_FILES",
         "model_training_authorized": False, "provider_writes": False,
     }
     try:

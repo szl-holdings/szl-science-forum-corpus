@@ -1,0 +1,73 @@
+{
+ "@context": {
+  "@language": "en",
+  "@vocab": "https://schema.org/",
+  "citeAs": "cr:citeAs",
+  "column": "cr:column",
+  "conformsTo": "dct:conformsTo",
+  "cr": "http://mlcommons.org/croissant/",
+  "rai": "http://mlcommons.org/croissant/RAI/",
+  "data": {
+   "@id": "cr:data",
+   "@type": "@json"
+  },
+  "dataType": {
+   "@id": "cr:dataType",
+   "@type": "@vocab"
+  },
+  "dct": "http://purl.org/dc/terms/",
+  "examples": {
+   "@id": "cr:examples",
+   "@type": "@json"
+  },
+  "extract": "cr:extract",
+  "field": "cr:field",
+  "fileProperty": "cr:fileProperty",
+  "fileObject": "cr:fileObject",
+  "fileSet": "cr:fileSet",
+  "format": "cr:format",
+  "includes": "cr:includes",
+  "isLiveDataset": "cr:isLiveDataset",
+  "jsonPath": "cr:jsonPath",
+  "key": "cr:key",
+  "md5": "cr:md5",
+  "parentField": "cr:parentField",
+  "path": "cr:path",
+  "recordSet": "cr:recordSet",
+  "references": "cr:references",
+  "regex": "cr:regex",
+  "repeated": "cr:repeated",
+  "replace": "cr:replace",
+  "sc": "https://schema.org/",
+  "separator": "cr:separator",
+  "source": "cr:source",
+  "subField": "cr:subField",
+  "transform": "cr:transform",
+  "equivalentProperty": "cr:equivalentProperty",
+  "samplingRate": "cr:samplingRate"
+ },
+ "@type": "sc:Dataset",
+ "conformsTo": "http://mlcommons.org/croissant/1.0",
+ "name": "szl-science-forum-corpus",
+ "description": "SZL Science Forum Insight Index (operator-authored pilot) (SZLHOLDINGS/szl-science-forum-corpus), a dataset in the SZL Holdings estate on Hugging Face. Science Forum Pilot SZL Holo-Stats 3D Live hub metrics, isometric holo render, geometrically non-overlapping, 2026-11-26T23:15Z. Receipts: SZLHOLDINGS/wave-logs mesh/2026-11-26/ouroboros/holo3d-cards/ Explore original summaries and metadata from two operator-authored topics used to formulate review hypotheses. Artifact: Two-topic metadata pilot · Stage: Training unauthorized Explore in Command Lab · Build · Evidence Before you use it This is",
+ "url": "https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus",
+ "identifier": "SZLHOLDINGS/szl-science-forum-corpus",
+ "sameAs": "https://huggingface.co/datasets/SZLHOLDINGS/szl-science-forum-corpus",
+ "license": "apache-2.0",
+ "creator": {
+  "@type": "sc:Organization",
+  "name": "SZL Holdings",
+  "url": "https://huggingface.co/SZLHOLDINGS"
+ },
+ "datePublished": "2026-10-02",
+ "keywords": [
+  "provenance",
+  "science-workflows",
+  "metadata-only",
+  "corpus",
+  "training-data"
+ ],
+ "inLanguage": [
+  "en"
+ ]
+}
